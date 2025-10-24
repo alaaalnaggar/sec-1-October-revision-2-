@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive English Quiz</title>
+    <style>
+        /* --- General Styles --- */
+        :root {
+            --primary-color: #007bff;
+            --secondary-color: #6c757d;
+            --correct-bg: #d4edda;
+            --correct-border: #c3e6cb;
+            --correct-text: #155724;
+            --incorrect-bg: #f8d7da;
+            --incorrect-border: #f5c6cb;
+            --incorrect-text: #721c24;
+            --card-bg: #ffffff;
+            --shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            --hover-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%);
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        /* --- Blocker for Reload --- */
+        #reload-blocker {
+            display: none; /* Hidden by default */
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        #reload-blocker-content {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #d90429;
+            padding: 20px;
+            border-radius: 10px;
+            background: var(--card-bg);
+            box-shadow: var(--shadow);
+        }
+
+        /* --- Main Container --- */
+        .quiz-container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+
+        /* --- Header --- */
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.5);
+            padding-bottom: 20px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 2.5em;
+            color: #1a237e;
+            font-weight: 700;
+        }
+
+        .header h2 {
+            margin: 0;
+            font-size: 1.5em;
+            color: #3f51b5;
+            font-weight: 400;
+        }
+
+        /* --- Timer --- */
+        #timer-container {
+            position: fixed;
+            top: 20px;
+            right: 30px;
+            background: #d90429;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 1.2em;
+            font-weight: bold;
+            box-shadow: var(--shadow);
+            z-index: 100;
+        }
+
+        /* --- Student Info --- */
+        .student-info {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: var(--shadow);
+        }
+
+        .student-info label {
+            display: block;
+            font-size: 1.2em;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .student-info input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 1.1em;
+            box-sizing: border-box; /* Important for 100% width */
+        }
+        
+        #start-btn {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            font-size: 1.2em;
+            font-weight: bold;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: background 0.3s;
+        }
+        
+        #start-btn:hover {
+            background: #218838;
+        }
+
+        /* --- Quiz Form (Hidden by default) --- */
+        #quiz-form {
+            display: none; /* Hidden until name is entered */
+        }
+
+        /* --- Question Card --- */
+        .question-card {
+            background: var(--card-bg);
+            margin-bottom: 25px;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease-in-out;
+        }
+
+        .question-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--hover-shadow);
+        }
+
+        .question-text {
+            font-size: 1.3em;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .question-instructions {
+            font-style: italic;
+            color: var(--secondary-color);
+            margin-bottom: 15px;
+        }
+
+        /* --- Options --- */
+        .options-container label {
+            display: block;
+            background: #f8f9fa;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 1.1em;
+        }
+
+        .options-container label:hover {
+            background: #e9ecef;
+            border-color: var(--primary-color);
+        }
+
+        .options-container input {
+            margin-right: 12px;
+            transform: scale(1.2);
+        }
+
+        /* --- Feedback Styles (Applied via JS) --- */
+        .options-container label.correct {
+            background: var(--correct-bg);
+            border-color: var(--correct-border);
+            color: var(--correct-text);
+            font-weight: bold;
+        }
+
+        .options-container label.incorrect {
+            background: var(--incorrect-bg);
+            border-color: var(--incorrect-border);
+            color: var(--incorrect-text);
+            font-weight: bold;
+        }
+
+        .correct-answer-feedback {
+            display: none; /* Hidden until submit */
+            margin-top: 15px;
+            font-size: 1.1em;
+            font-weight: bold;
+            color: var(--correct-text);
+            padding: 10px;
+            background: var(--correct-bg);
+            border-radius: 8px;
+        }
+
+        /* --- Buttons --- */
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            font-size: 1.3em;
+            font-weight: bold;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+        
+        #submit-btn {
+            background: var(--primary-color);
+        }
+
+        #submit-btn:hover {
+            background: #0056b3;
+        }
+        
+        #whatsapp-btn {
+            background: #25D366; /* WhatsApp Green */
+        }
+        
+        #whatsapp-btn:hover {
+            background: #128C7E;
+        }
+
+
+        /* --- Results --- */
+        #results-container {
+            display: none; /* Hidden by default */
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 10px;
+            text-align: center;
+            margin-top: 30px;
+            box-shadow: var(--shadow);
+        }
+
+        #results-container h2 {
+            font-size: 2.5em;
+            color: var(--primary-color);
+            margin-bottom: 15px;
+        }
+
+        #feedback-message {
+            font-size: 1.8em;
+            font-weight: bold;
+            margin-bottom: 25px;
+        }
+
+        /* --- Responsiveness --- */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            
+            .quiz-container {
+                padding: 15px;
+            }
+
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .header h2 {
+                font-size: 1.2em;
+            }
+            
+            #timer-container {
+                position: relative;
+                top: auto;
+                right: auto;
+                width: 100%;
+                box-sizing: border-box;
+                text-align: center;
+                margin-bottom: 20px;
+            }
+
+            .question-text {
+                font-size: 1.1em;
+            }
+
+            .options-container label {
+                padding: 12px;
+                font-size: 1em;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="reload-blocker">
+        <div id="reload-blocker-content">
+            <p>You have already taken the exam.</p>
+            <p>لقد قمت بحل الامتحان بالفعل، مسموح بمحاولة واحدة فقط.</p>
+        </div>
+    </div>
+
+    <div class="quiz-container">
+
+        <div class="header">
+            <h1>Mr. Alaa El-Naggar مستر علاء النجار</h1>
+            <h2>Interactive English Quiz</h2>
+        </div>
+
+        <div id="timer-container">
+            Time Left: <span id="time">60:00</span>
+        </div>
+
+        <div class="student-info" id="student-info-container">
+            <label for="studentName">Please enter your full name to start:</label>
+            <input type="text" id="studentName" name="studentName" placeholder="Your Name" required>
+            <button id="start-btn" type="button">Start Quiz</button>
+        </div>
+
+        <form id="quiz-form">
+
+            <div class="question-card" id="q1">
+                <p class="question-text">1. She has a very positive attitude. The synonyms of the word "positive" are.............</p>
+                <p class="question-instructions">Choose the TWO (2) correct answers.</p>
+                <div class="options-container">
+                    <label><input type="checkbox" name="q1" value="a"> a) effective</label>
+                    <label><input type="checkbox" name="q1" value="b"> b) harmful</label>
+                    <label><input type="checkbox" name="q1" value="c"> c) good</label>
+                    <label><input type="checkbox" name="q1" value="d"> d) beautiful</label>
+                    <label><input type="checkbox" name="q1" value="e"> e) negative</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q2">
+                <p class="question-text">2. The old house felt very isolated. The antonyms of the word "isolated" are....</p>
+                <p class="question-instructions">Choose the TWO (2) correct answers.</p>
+                <div class="options-container">
+                    <label><input type="checkbox" name="q2" value="a"> a) remote</label>
+                    <label><input type="checkbox" name="q2" value="b"> b) connected</label>
+                    <label><input type="checkbox" name="q2" value="c"> c) detached</label>
+                    <label><input type="checkbox" name="q2" value="d"> d) sociable</label>
+                    <label><input type="checkbox" name="q2" value="e"> e) happy</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q3">
+                <p class="question-text">3. The government is ............ the old palace to make it a museum.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q3" value="a"> a) analyzing</label>
+                    <label><input type="radio" name="q3" value="b"> b) hesitating</label>
+                    <label><input type="radio" name="q3" value="c"> c) restoring</label>
+                    <label><input type="radio" name="q3" value="d"> d) distracting</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q4">
+                <p class="question-text">4. The team showed great ............ by continuing to play even though they were losing.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q4" value="a"> a) determination</label>
+                    <label><input type="radio" name="q4" value="b"> b) history</label>
+                    <label><input type="radio" name="q4" value="c"> c) project</label>
+                    <label><input type="radio" name="q4" value="d"> d) wealth</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q5">
+                <p class="question-text">5. Her ............ on the problem was unique because she had lived in another country.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q5" value="a"> a) meeting</label>
+                    <label><input type="radio" name="q5" value="b"> b) perspective</label>
+                    <label><input type="radio" name="q5" value="c"> c) sight</label>
+                    <label><input type="radio" name="q5" value="d"> d) achievement</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q6">
+                <p class="question-text">6. After moving to a new city where she knew no one, Maria felt very ............</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q6" value="a"> a) overwhelmed</label>
+                    <label><input type="radio" name="q6" value="b"> b) isolated</label>
+                    <label><input type="radio" name="q6" value="c"> c) transformed</label>
+                    <label><input type="radio" name="q6" value="d"> d) optimistic</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q7">
+                <p class="question-text">7. The garden was completely ............ after we removed the weeds and planted new flowers.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q7" value="a"> a) overwhelming</label>
+                    <label><input type="radio" name="q7" value="b"> b) isolated</label>
+                    <label><input type="radio" name="q7" value="c"> c) transformed</label>
+                    <label><input type="radio" name="q7" value="d"> d) painted</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q8">
+                <p class="question-text">8. Be careful not to ............ on the wet floor near the pool.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q8" value="a"> a) run</label>
+                    <label><input type="radio" name="q8" value="b"> b) fade</label>
+                    <label><input type="radio" name="q8" value="c"> c) slip</label>
+                    <label><input type="radio" name="q8" value="d"> d) support</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q9">
+                <p class="question-text">9. He ............ his homework last night.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q9" value="a"> a) was being finished</label>
+                    <label><input type="radio" name="q9" value="b"> b) finished</label>
+                    <label><input type="radio" name="q9" value="c"> c) were finishing</label>
+                    <label><input type="radio" name="q9" value="d"> d) finishing</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q10">
+                <p class="question-text">10. She ............ when she heard a loud noise outside.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q10" value="a"> a) sleeps</label>
+                    <label><input type="radio" name="q10" value="b"> b) was sleeping</label>
+                    <label><input type="radio" name="q10" value="c"> c) slept</label>
+                    <label><input type="radio" name="q10" value="d"> d) is sleeping</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q11">
+                <p class="question-text">11. ............ he cooking dinner when you called him?</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q11" value="a"> a) Did</label>
+                    <label><input type="radio" name="q11" value="b"> b) Was</label>
+                    <label><input type="radio" name="q11" value="c"> c) Is</label>
+                    <label><input type="radio" name="q11" value="d"> d) Does</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q12">
+                <p class="question-text">12. You look tired. You ............ take a short rest.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q12" value="a"> a) mustn't</label>
+                    <label><input type="radio" name="q12" value="b"> b) should</label>
+                    <label><input type="radio" name="q12" value="c"> c) can't</label>
+                    <label><input type="radio" name="q12" value="d"> d) may</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q13">
+                <p class="question-text">13. He felt overwhelmed by the work. The synonyms of the word "overwhelmed" are ............</p>
+                <p class="question-instructions">Choose the TWO (2) correct answers.</p>
+                <div class="options-container">
+                    <label><input type="checkbox" name="q13" value="a"> a) stressed</label>
+                    <label><input type="checkbox" name="q13" value="b"> b) relaxed</label>
+                    <label><input type="checkbox" name="q13" value="c"> c) frustrated</label>
+                    <label><input type="checkbox" name="q13" value="d"> d) calm</label>
+                    <label><input type="checkbox" name="q13" value="e"> e) detached</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q14">
+                <p class="question-text">14. The freshly-baked bread was irresistible. The antonyms of the word "irresistible" are ............</p>
+                <p class="question-instructions">Choose the TWO (2) correct answers.</p>
+                <div class="options-container">
+                    <label><input type="checkbox" name="q14" value="a"> a) unstoppable</label>
+                    <label><input type="checkbox" name="q14" value="b"> b) resistible</label>
+                    <label><input type="checkbox" name="q14" value="c"> c) unavoidable</label>
+                    <label><input type="checkbox" name="q14" value="d"> d) avoidable</label>
+                    <label><input type="checkbox" name="q14" value="e"> e) pessimistic</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q15">
+                <p class="question-text">15. His great ............ was to build a successful company from nothing.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q15" value="a"> a) identity</label>
+                    <label><input type="radio" name="q15" value="b"> b) achievement</label>
+                    <label><input type="radio" name="q15" value="c"> c) perspective</label>
+                    <label><input type="radio" name="q15" value="d"> d) failure</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q16">
+                <p class="question-text">16. The students felt a sense of ............ when they won the national competition.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q16" value="a"> a) homeland</label>
+                    <label><input type="radio" name="q16" value="b"> b) pride</label>
+                    <label><input type="radio" name="q16" value="c"> c) profession</label>
+                    <label><input type="radio" name="q16" value="d"> d) anger</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q17">
+                <p class="question-text">17. The Great Pyramids are famous ............ that attract tourists from all over the world.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q17" value="a"> a) monuments</label>
+                    <label><input type="radio" name="q17" value="b"> b) achievements</label>
+                    <label><input type="radio" name="q17" value="c"> c) harmony</label>
+                    <label><input type="radio" name="q17" value="d"> d) progress</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q18">
+                <p class="question-text">18. The new student was ............ by the amount of homework and didn't know where to start.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q18" value="a"> a) isolated</label>
+                    <label><input type="radio" name="q18" value="b"> b) overwhelmed</label>
+                    <label><input type="radio" name="q18" value="c"> c) rescued</label>
+                    <label><input type="radio" name="q18" value="d"> d) transformed</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q19">
+                <p class="question-text">19. Wearing a seatbelt is not a choice; it is a legal ............ for your safety.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q19" value="a"> a) optimism</label>
+                    <label><input type="radio" name="q19" value="b"> b) obligation</label>
+                    <label><input type="radio" name="q19" value="c"> c) emergency</label>
+                    <label><input type="radio" name="q19" value="d"> d) risk</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q20">
+                <p class="question-text">20. In case of ............ , you should leave the building quickly and calmly.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q20" value="a"> a) safety</label>
+                    <label><input type="radio" name="q20" value="b"> b) optimism</label>
+                    <label><input type="radio" name="q20" value="c"> c) emergency</label>
+                    <label><input type="radio" name="q20" value="d"> d) community</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q21">
+                <p class="question-text">21. What ............ at 8 o'clock yesterday evening?</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q21" value="a"> a) you did</label>
+                    <label><input type="radio" name="q21" value="b"> b) were you doing</label>
+                    <label><input type="radio" name="q21" value="c"> c) are you doing</label>
+                    <label><input type="radio" name="q21" value="d"> d) do you do</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q22">
+                <p class="question-text">22. They ............ football in the park all afternoon yesterday.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q22" value="a"> a) were playing</label>
+                    <label><input type="radio" name="q22" value="b"> b) played</label>
+                    <label><input type="radio" name="q22" value="c"> c) are playing</label>
+                    <label><input type="radio" name="q22" value="d"> d) play</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q23">
+                <p class="question-text">23. She ............ her email and then went out for a walk.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q23" value="a"> a) was checking</label>
+                    <label><input type="radio" name="q23" value="b"> b) checked</label>
+                    <label><input type="radio" name="q23" value="c"> c) checks</label>
+                    <label><input type="radio" name="q23" value="d"> d) is checking</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q24">
+                <p class="question-text">24. You ............ ask the teacher for help. Don't ask unexperienced friends.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q24" value="a"> a) should</label>
+                    <label><input type="radio" name="q24" value="b"> b) mustn't</label>
+                    <label><input type="radio" name="q24" value="c"> c) can't</label>
+                    <label><input type="radio" name="q24" value="d"> d) may not</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q25">
+                <p class="question-text">25. Parents will always protect their children against the drawbacks of technology. The synonyms of the word "protect" are ............</p>
+                <p class="question-instructions">Choose the TWO (2) correct answers.</p>
+                <div class="options-container">
+                    <label><input type="checkbox" name="q25" value="a"> a) defend</label>
+                    <label><input type="checkbox" name="q25" value="b"> b) attack</label>
+                    <label><input type="checkbox" name="q25" value="c"> c) guard</label>
+                    <label><input type="checkbox" name="q25" value="d"> d) harm</label>
+                    <label><input type="checkbox" name="q25" value="e"> e) abandon</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q26">
+                <p class="question-text">26. Please call at a convenient time. The antonyms of the word "convenient" are ............</p>
+                <p class="question-instructions">Choose the TWO (2) correct answers.</p>
+                <div class="options-container">
+                    <label><input type="checkbox" name="q26" value="a"> a) appropriate</label>
+                    <label><input type="checkbox" name="q26" value="b"> b) inappropriate</label>
+                    <label><input type="checkbox" name="q26" value="c"> c) suitable</label>
+                    <label><input type="checkbox" name="q26" value="d"> d) unsuitable</label>
+                    <label><input type="checkbox" name="q26" value="e"> e) shallow</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q27">
+                <p class="question-text">27. We should protect our national ............ like ancient monuments and traditional stories.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q27" value="a"> a) heritage</label>
+                    <label><input type="radio" name="q27" value="b"> b) fluency</label>
+                    <label><input type="radio" name="q27" value="c"> c) motivation</label>
+                    <label><input type="radio" name="q27" value="d"> d) achievement</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q28">
+                <p class="question-text">28. The Ancient Egyptian ............ was one of the most advanced in the world.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q28" value="a"> a) civilization</label>
+                    <label><input type="radio" name="q28" value="b"> b) harmony</label>
+                    <label><input type="radio" name="q28" value="c"> c) ancestors</label>
+                    <label><input type="radio" name="q28" value="d"> d) pride</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q29">
+                <p class="question-text">29. Every citizen can ............ to the country's development by working hard.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q29" value="a"> a) inspire</label>
+                    <label><input type="radio" name="q29" value="b"> b) contribute</label>
+                    <label><input type="radio" name="q29" value="c"> c) preserve</label>
+                    <label><input type="radio" name="q29" value="d"> d) restore</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q30">
+                <p class="question-text">30. It is a firefighter's duty to ............ people from dangerous situations.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q30" value="a"> a) support</label>
+                    <label><input type="radio" name="q30" value="b"> b) rescue</label>
+                    <label><input type="radio" name="q30" value="c"> c) trust</label>
+                    <label><input type="radio" name="q30" value="d"> d) send</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q31">
+                <p class="question-text">31. The volunteers brought some ............ to plant them in the street.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q31" value="a"> a) meals</label>
+                    <label><input type="radio" name="q31" value="b"> b) saplings</label>
+                    <label><input type="radio" name="q31" value="c"> c) communities</label>
+                    <label><input type="radio" name="q31" value="d"> d) ideas</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q32">
+                <p class="question-text">32. The team's success ............ everyone's hard work and cooperation.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q32" value="a"> a) mirrored</label>
+                    <label><input type="radio" name="q32" value="b"> b) pleased</label>
+                    <label><input type="radio" name="q32" value="c"> c) remained</label>
+                    <label><input type="radio" name="q32" value="d"> d) delivered</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q33">
+                <p class="question-text">33. ............ you see your friend when you were at the mall?</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q33" value="a"> a) Were</label>
+                    <label><input type="radio" name="q33" value="b"> b) Was</label>
+                    <label><input type="radio" name="q33" value="c"> c) Did</label>
+                    <label><input type="radio" name="q33" value="d"> d) Do</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q34">
+                <p class="question-text">34. I ............ to music, so I heard the doorbell.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q34" value="a"> a) wasn't listening</label>
+                    <label><input type="radio" name="q34" value="b"> b) didn't listen</label>
+                    <label><input type="radio" name="q34" value="c"> c) was listening</label>
+                    <label><input type="radio" name="q34" value="d"> d) am not listening</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q35">
+                <p class="question-text">35. The phone ............ while I was having a shower.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q35" value="a"> a) rings</label>
+                    <label><input type="radio" name="q35" value="b"> b) were ringing</label>
+                    <label><input type="radio" name="q35" value="c"> c) rang</label>
+                    <label><input type="radio" name="q35" value="d"> d) is ringing</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q36">
+                <p class="question-text">36. This is a valuable painting. The antonyms of the word "valuable" are ............</p>
+                <p class="question-instructions">Choose the TWO (2) correct answers.</p>
+                <div class="options-container">
+                    <label><input type="checkbox" name="q36" value="a"> a) important</label>
+                    <label><input type="checkbox" name="q36" value="b"> b) useless</label>
+                    <label><input type="checkbox" name="q36" value="c"> c) precious</label>
+                    <label><input type="checkbox" name="q36" value="d"> d) worthless</label>
+                    <label><input type="checkbox" name="q36" value="e"> e) faithful</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q37">
+                <p class="question-text">37. The brave soldier planted the bomb under the mighty tank. The synonyms of the word "mighty" are ............</p>
+                <p class="question-instructions">Choose the TWO (2) correct answers.</p>
+                <div class="options-container">
+                    <label><input type="checkbox" name="q37" value="a"> a) strong</label>
+                    <label><input type="checkbox" name="q37" value="b"> b) little</label>
+                    <label><input type="checkbox" name="q37" value="c"> c) massive</label>
+                    <label><input type="checkbox" name="q37" value="d"> d) weak</label>
+                    <label><input type="checkbox" name="q37" value="e"> e) appropriate</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q38">
+                <p class="question-text">38. The teacher's encouragement was a great ............ for the students to study harder.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q38" value="a"> a) motivation</label>
+                    <label><input type="radio" name="q38" value="b"> b) heritage</label>
+                    <label><input type="radio" name="q38" value="c"> c) article</label>
+                    <label><input type="radio" name="q38" value="d"> d) knowledge</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q39">
+                <p class="question-text">39. The quiet ............ where I live is safe and full of friendly families.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q39" value="a"> a) club</label>
+                    <label><input type="radio" name="q39" value="b"> b) continent</label>
+                    <label><input type="radio" name="q39" value="c"> c) neighborhood</label>
+                    <label><input type="radio" name="q39" value="d"> d) airport</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q40">
+                <p class="question-text">40. Egypt continues to make ............ in areas like technology and infrastructure.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q40" value="a"> a) pride</label>
+                    <label><input type="radio" name="q40" value="b"> b) progress</label>
+                    <label><input type="radio" name="q40" value="c"> c) roots</label>
+                    <label><input type="radio" name="q40" value="d"> d) harmony</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q41">
+                <p class="question-text">41. The sound of her happy children playing made her ............ . She always dedicated her life for them.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q41" value="a"> a) open</label>
+                    <label><input type="radio" name="q41" value="b"> b) wake up</label>
+                    <label><input type="radio" name="q41" value="c"> c) light up</label>
+                    <label><input type="radio" name="q41" value="d"> d) rescue</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q42">
+                <p class="question-text">42. We must ............ our parents who always work for our own good.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q42" value="a"> a) vote</label>
+                    <label><input type="radio" name="q42" value="b"> b) rescue</label>
+                    <label><input type="radio" name="q42" value="c"> c) trust</label>
+                    <label><input type="radio" name="q42" value="d"> d) isolate</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q43">
+                <p class="question-text">43. A lock on your door helps to ............ your home and family.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q43" value="a"> a) trust</label>
+                    <label><input type="radio" name="q43" value="b"> b) protect</label>
+                    <label><input type="radio" name="q43" value="c"> c) rescue</label>
+                    <label><input type="radio" name="q43" value="d"> d) overwhelm</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q44">
+                <p class="question-text">44. He ............ his keys just as he was jogging in the park.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q44" value="a"> a) was losing</label>
+                    <label><input type="radio" name="q44" value="b"> b) lost</label>
+                    <label><input type="radio" name="q44" value="c"> c) loses</label>
+                    <label><input type="radio" name="q44" value="d"> d) is losing</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q45">
+                <p class="question-text">45. ............ their exam, the students heard the fire alarm.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q45" value="a"> a) While</label>
+                    <label><input type="radio" name="q45" value="b"> b) As</label>
+                    <label><input type="radio" name="q45" value="c"> c) During</label>
+                    <label><input type="radio" name="q45" value="d"> d) a&c</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q46">
+                <p class="question-text">46. The children ............ in the garden when their mother called them for lunch.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q46" value="a"> a) play</label>
+                    <label><input type="radio" name="q46" value="b"> b) were playing</label>
+                    <label><input type="radio" name="q46" value="c"> c) played</label>
+                    <label><input type="radio" name="q46" value="d"> d) are playing</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q47">
+                <p class="question-text">47. His optimism inspired everyone. The synonyms of the word "optimism" are ............</p>
+                <p class="question-instructions">Choose the TWO (2) correct answers.</p>
+                <div class="options-container">
+                    <label><input type="checkbox" name="q47" value="a"> a) confidence</label>
+                    <label><input type="checkbox" name="q47" value="b"> b) pessimism</label>
+                    <label><input type="checkbox" name="q47" value="c"> c) hopefulness</label>
+                    <label><input type="checkbox" name="q47" value="d"> d) despair</label>
+                    <label><input type="checkbox" name="q47" value="e"> e) achievement</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q48">
+                <p class="question-text">48. The firefighter managed to rescue the whole family from the fire. The antonyms of the word "rescue" are ............</p>
+                <p class="question-instructions">Choose the TWO (2) correct answers.</p>
+                <div class="options-container">
+                    <label><input type="checkbox" name="q48" value="a"> a) save</label>
+                    <label><input type="checkbox" name="q48" value="b"> b) abandon</label>
+                    <label><input type="checkbox" name="q48" value="c"> c) recover</label>
+                    <label><input type="checkbox" name="q48" value="d"> d) endanger</label>
+                    <label><input type="checkbox" name="q48" value="e"> e) defend</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q49">
+                <p class="question-text">49. Egypt has a rich ............ with thousands of years of history.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q49" value="a"> a) neighborhood</label>
+                    <label><input type="radio" name="q49" value="b"> b) civilization</label>
+                    <label><input type="radio" name="q49" value="c"> c) determination</label>
+                    <label><input type="radio" name="q49" value="d"> d) tolerance</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q50">
+                <p class="question-text">50. The Pyramids are famous ............ that attract tourists from all over the world.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q50" value="a"> a) identities</label>
+                    <label><input type="radio" name="q50" value="b"> b) monuments</label>
+                    <label><input type="radio" name="q50" value="c"> c) hesitations</location>
+                    <label><input type="radio" name="q50" value="d"> d) surveys</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q51">
+                <p class="question-text">51. A person's name and nationality are part of their ............</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q51" value="a"> a) identity</label>
+                    <label><input type="radio" name="q51" value="b"> b) subject</label>
+                    <label><input type="radio" name="q51" value="c"> c) evolution</label>
+                    <label><input type="radio" name="q51" value="d"> d) analysis</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q52">
+                <p class="question-text">52. The cake looked so delicious that it was ............ so I had a slice although I wasn't hungry.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q52" value="a"> a) risky</label>
+                    <label><input type="radio" name="q52" value="b"> b) irresistible</label>
+                    <label><input type="radio" name="q52" value="c"> c) supportive</label>
+                    <label><input type="radio" name="q52" value="d"> d) avoidable</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q53">
+                <p class="question-text">53. With hard work, you can see your fears ............ and your confidence grow.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q53" value="a"> a) remove</label>
+                    <label><input type="radio"
+                     name="q53" value="b"> b) travel</label>
+                    <label><input type="radio" name="q53" value="c"> c) fade</label>
+                    <label><input type="radio" name="q53" value="d"> d) overwhelm</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q54">
+                <p class="question-text">54. His ............ grew when he realized his skills of giving a speech without being nervous.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q54" value="a"> a) wellbeing</label>
+                    <label><input type="radio" name="q54" value="b"> b) emergency</label>
+                    <label><input type="radio" name="q54" value="c"> c) community</label>
+                    <label><input type="radio" name="q54" value="d"> d) confidence</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q55">
+                <p class="question-text">55. While I ............ for the bus, it started to rain heavily.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q55" value="a"> a) waited</label>
+                    <label><input type="radio" name="q55" value="b"> b) was waiting</label>
+                    <label><input type="radio" name="q55" value="c"> c) wait</label>
+                    <label><input type="radio" name="q55" value="d"> d) am waiting</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q56">
+                <p class="question-text">56. They ............ TV when the lights suddenly went out.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q56" value="a"> a) watched</label>
+                    <label><input type="radio" name="q56" value="b"> b) were watching</label>
+                    <label><input type="radio" name="q56" value="c"> c) are watching</label>
+                    <label><input type="radio" name="q56" value="d"> d) watch</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <div class="question-card" id="q57">
+                <p class="question-text">57. We ............ to the radio as we were driving home.</p>
+                <div class="options-container">
+                    <label><input type="radio" name="q57" value="a"> a) listened</label>
+                    <label><input type="radio" name="q57" value="b"> b) were listening</label>
+                    <label><input type="radio" name="q57" value="c"> c) are listening</label>
+                    <label><input type="radio" name="q57" value="d"> d) listen</label>
+                </div>
+                <div class="correct-answer-feedback"></div>
+            </div>
+
+            <button type="submit" id="submit-btn" class="btn">Finish Exam</button>
+
+        </form>
+
+        <div id="results-container">
+            <h2>Quiz Complete!</h2>
+            <h3 id="score-text">Your Score: 0 / 57</h3>
+            <p id="feedback-message">Keep practicing!</p>
+            </div>
+
+    </div>
+
+    <script>
+        // --- Answer Key ---
+        const correctAnswers = {
+            q1: ['a', 'c'], q2: ['b', 'd'], q3: 'c', q4: 'a', q5: 'b', q6: 'b', q7: 'c', q8: 'c', q9: 'b', q10: 'b', q11: 'b', q12: 'b',
+            q13: ['a', 'c'], q14: ['b', 'd'], q15: 'b', q16: 'b', q17: 'a', q18: 'b', q19: 'b', q20: 'c', q21: 'b', q22: 'a', q23: 'b', q24: 'a',
+            q25: ['a', 'c'], q26: ['b', 'd'], q27: 'a', q28: 'a', q29: 'b', q30: 'b', q31: 'b', q32: 'a', q33: 'c', q34: 'a', q35: 'c',
+            q36: ['b', 'd'], q37: ['a', 'c'], q38: 'a', q39: 'c', q40: 'b', q41: 'c', q42: 'c', q43: 'b', q44: 'b', q45: 'd', q46: 'b',
+            q47: ['a', 'c'], q48: ['b', 'd'], q49: 'b', q50: 'b', q51: 'a', q52: 'b', q53: 'c', q54: 'd', q55: 'b', q56: 'b', q57: 'b'
+        };
+        const totalQuestions = 57;
+        let timerInterval;
+        let timeLeft = 60 * 60; // 60 minutes in seconds
+
+        // --- DOM Elements ---
+        const quizForm = document.getElementById('quiz-form');
+        const resultsContainer = document.getElementById('results-container');
+        const scoreText = document.getElementById('score-text');
+        const feedbackMessage = document.getElementById('feedback-message');
+        const studentNameInput = document.getElementById('studentName');
+        const startBtn = document.getElementById('start-btn');
+        const studentInfoContainer = document.getElementById('student-info-container');
+        const timerElement = document.getElementById('time');
+        const reloadBlocker = document.getElementById('reload-blocker');
+
+        // --- Check for Previous Attempt ---
+        window.onload = function() {
+            if (localStorage.getItem('quizTaken') === 'true') {
+                reloadBlocker.style.display = 'flex';
+                document.querySelector('.quiz-container').style.display = 'none';
+                document.getElementById('timer-container').style.display = 'none';
+            }
+        };
+
+        // --- Timer Function ---
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                const minutes = Math.floor(timeLeft / 60);
+                let seconds = timeLeft % 60;
+                seconds = seconds < 10 ? '0' + seconds : seconds;
+                timerElement.textContent = `${minutes}:${seconds}`;
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    timerElement.textContent = "Time's Up!";
+                    handleSubmit();
+                }
+            }, 1000);
+        }
+
+        // --- Start Quiz Function ---
+        startBtn.addEventListener('click', () => {
+            const studentName = studentNameInput.value.trim();
+            if (studentName === "") {
+                alert('Please enter your name to start the quiz.');
+            } else {
+                studentInfoContainer.style.display = 'none';
+                quizForm.style.display = 'block';
+                startTimer();
+            }
+        });
+
+        // --- Form Submission Handler ---
+        quizForm.addEventListener('submit', function(event) {
+            event.preventDefault();
+            handleSubmit();
+        });
+        
+        function handleSubmit() {
+            // Stop timer and mark as taken
+            clearInterval(timerInterval);
+            localStorage.setItem('quizTaken', 'true');
+
+            let score = 0;
+            let wrongAnswersReport = "";
+            const studentName = studentNameInput.value.trim() || "Student";
+            
+            // Loop through all questions
+            for (let i = 1; i <= totalQuestions; i++) {
+                const qKey = 'q' + i;
+                const questionCard = document.getElementById(qKey);
+                const correctAnswer = correctAnswers[qKey];
+                const inputs = questionCard.querySelectorAll('input');
+                const feedbackEl = questionCard.querySelector('.correct-answer-feedback');
+                const labels = questionCard.querySelectorAll('label');
+                const questionText = questionCard.querySelector('.question-text').innerText;
+                
+                let isCorrect = false;
+                let correctAnswersText = [];
+                let userAnswersText = [];
+
+                if (Array.isArray(correctAnswer)) {
+                    // --- Checkbox (Choose 2) Logic ---
+                    const selectedAnswers = [];
+                    inputs.forEach(input => {
+                        if (input.checked) {
+                            selectedAnswers.push(input.value);
+                            userAnswersText.push(input.parentElement.innerText.trim());
+                        }
+                    });
+
+                    // Sort for accurate comparison
+                    selectedAnswers.sort();
+                    const sortedCorrectAnswer = [...correctAnswer].sort();
+                    
+                    isCorrect = JSON.stringify(selectedAnswers) === JSON.stringify(sortedCorrectAnswer);
+
+                    // Highlight options
+                    labels.forEach(label => {
+                        const input = label.querySelector('input');
+                        if (correctAnswer.includes(input.value)) {
+                            label.classList.add('correct');
+                            correctAnswersText.push(label.innerText.trim());
+                        } else if (input.checked) {
+                            label.classList.add('incorrect');
+                        }
+                    });
+                    
+                    feedbackEl.innerHTML = `Correct Answers: ${correctAnswersText.join(', ')}`;
+
+                } else {
+                    // --- Radio (Choose 1) Logic ---
+                    const selectedAnswer = questionCard.querySelector('input:checked');
+                    
+                    if (selectedAnswer) {
+                        userAnswersText.push(selectedAnswer.parentElement.innerText.trim());
+                        if (selectedAnswer.value === correctAnswer) {
+                            isCorrect = true;
+                        }
+                    }
+
+                    // Highlight options
+                    labels.forEach(label => {
+                        const input = label.querySelector('input');
+                        if (input.value === correctAnswer) {
+                            label.classList.add('correct');
+                            correctAnswersText.push(label.innerText.trim());
+                        } else if (input.checked) {
+                            label.classList.add('incorrect');
+                        }
+                    });
+                    
+                    feedbackEl.innerHTML = `Correct Answer: ${correctAnswersText[0]}`;
+                }
+                
+                // Update score and report
+                if (isCorrect) {
+                    score++;
+                } else {
+                    wrongAnswersReport += `\n\nQuestion ${i}: ${questionText}\nYour Answer: ${userAnswersText.join(', ') || 'No answer'}\nCorrect Answer: ${correctAnswersText.join(', ')}`;
+                }
+                
+                feedbackEl.style.display = 'block';
+                
+                // Disable all inputs for this question
+                inputs.forEach(input => input.disabled = true);
+            }
+            
+            // --- Display Results ---
+            const percentage = (score / totalQuestions) * 100;
+            scoreText.textContent = `Your Score: ${score} / ${totalQuestions}`;
+
+            if (percentage === 100) {
+                feedbackMessage.textContent = '🌟 Excellent!';
+                feedbackMessage.style.color = '#28a745';
+            } else if (percentage >= 75) {
+                feedbackMessage.textContent = '👍 Good job!';
+                feedbackMessage.style.color = '#007bff';
+            } else {
+                feedbackMessage.textContent = '💪 Keep practicing!';
+                feedbackMessage.style.color = '#dc3545';
+            }
+            
+            if(wrongAnswersReport === "") {
+                wrongAnswersReport = "\n\nCongratulations! All answers are correct.";
+            } else {
+                wrongAnswersReport = "\n\nA detailed report of all the wrong answers:" + wrongAnswersReport;
+            }
+
+            // --- Create WhatsApp Button ---
+            const message = `Hello, I’m ${studentName}. My score is ${score}/${totalQuestions}.${wrongAnswersReport}`;
+            const encodedMessage = encodeURIComponent(message);
+            const whatsappURL = `https://wa.me/201500073600?text=${encodedMessage}`;
+            
+            const whatsappBtn = document.createElement('button');
+            whatsappBtn.id = 'whatsapp-btn';
+            whatsappBtn.className = 'btn';
+            whatsappBtn.textContent = '📩 Send Your Result via WhatsApp';
+            whatsappBtn.onclick = () => window.open(whatsappURL, '_blank');
+            
+            resultsContainer.appendChild(whatsappBtn);
+            resultsContainer.style.display = 'block';
+            
+            // Hide submit button and scroll to results
+            quizForm.querySelector('#submit-btn').style.display = 'none';
+            resultsContainer.scrollIntoView({ behavior: 'smooth' });
+        }
+
+    </script>
+</body>
+</html>
